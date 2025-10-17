@@ -100,7 +100,7 @@
 (define-private (update-member-data (member principal) (token-change int) (is-purchase bool))
   (let (
     (current-member (default-to 
-      { joined-at: stacks-block-height, total-tokens: u0, voting-power: u0, is-active: true }
+      { joined-at: block-height, total-tokens: u0, voting-power: u0, is-active: true }
       (map-get? members member)
     ))
     (new-token-amount (if (>= token-change 0)
@@ -112,7 +112,7 @@
                      ))
     (new-voting-power (calculate-voting-power new-token-amount))
     (current-history (default-to 
-      { total-purchased: u0, total-sold: u0, last-transaction: stacks-block-height }
+      { total-purchased: u0, total-sold: u0, last-transaction: block-height }
       (map-get? member-history member)
     ))
   )
@@ -132,7 +132,7 @@
       total-sold: (if (not is-purchase)
                    (+ (get total-sold current-history) (to-uint (- 0 token-change)))
                    (get total-sold current-history)),
-      last-transaction: stacks-block-height
+      last-transaction: block-height
     })
     
     (ok new-token-amount)
@@ -239,7 +239,7 @@
     
     ;; Deactivate member
     (map-set members tx-sender {
-      joined-at: (default-to stacks-block-height (get joined-at (map-get? members tx-sender))),
+      joined-at: (default-to block-height (get joined-at (map-get? members tx-sender))),
       total-tokens: u0,
       voting-power: u0,
       is-active: false

@@ -1,28 +1,19 @@
 [project]
-name = 'tokenized-housing-coop'
-description = ''
+name = "tokenized-housing-coop"
+description = ""
 authors = []
 telemetry = true
-cache_dir = '.\.cache'
-requirements = []
+cache_dir = "./.cache"
+
 [contracts.housing-cooperative]
-path = 'contracts/housing-cooperative.clar'
-clarity_version = 3
-epoch = 3.1
+path = "contracts/housing-cooperative.clar"
 
 [contracts.token-manager]
-path = 'contracts/token-manager.clar'
-clarity_version = 3
-epoch = 3.1
+path = "contracts/token-manager.clar"
+
+[contracts.maintenance-tracker]
+path = "contracts/maintenance-tracker.clar"
+
 [repl.analysis]
-passes = ['check_checker']
-
-[repl.analysis.check_checker]
-strict = false
-trusted_sender = false
-trusted_caller = false
-callee_filter = false
-
-[repl.remote_data]
-enabled = false
-api_url = 'https://api.hiro.so'
+passes = ["check_checker"]
+check_checker = { trusted_sender = false, trusted_caller = false, callee_filter = false }
