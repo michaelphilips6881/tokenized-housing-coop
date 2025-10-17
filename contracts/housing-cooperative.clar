@@ -199,7 +199,7 @@
       monthly-rent: monthly-rent,
       expenses: u0,
       is-rented: false,
-      created-at: stacks-block-height
+      created-at: block-height
     })
     
     (var-set total-properties property-id)
@@ -217,7 +217,7 @@
 )
   (let (
     (proposal-id (+ (var-get total-proposals) u1))
-    (expires-at (+ stacks-block-height (var-get proposal-duration)))
+    (expires-at (+ block-height (var-get proposal-duration)))
   )
     (asserts! (validate-member tx-sender) err-not-member)
     (asserts! (> (len title) u0) err-invalid-proposal)
@@ -231,7 +231,7 @@
       target: target,
       votes-for: u0,
       votes-against: u0,
-      created-at: stacks-block-height,
+      created-at: block-height,
       expires-at: expires-at,
       executed: false,
       is-active: true
@@ -256,13 +256,13 @@
       proposal
       (begin
         (asserts! (get is-active proposal) err-proposal-not-active)
-        (asserts! (<= stacks-block-height (get expires-at proposal)) err-proposal-expired)
+        (asserts! (<= block-height (get expires-at proposal)) err-proposal-expired)
         
         ;; Record the vote
         (map-set votes { proposal-id: proposal-id, voter: tx-sender } {
           vote: vote-yes,
           voting-power: voter-power,
-          voted-at: stacks-block-height
+          voted-at: block-height
         })
         
         ;; Update proposal vote counts
@@ -291,7 +291,7 @@
     (begin
       (asserts! (is-proposal-passed proposal-id) err-insufficient-voting-power)
       (asserts! (not (get executed proposal)) err-proposal-not-active)
-      (asserts! (> stacks-block-height (get expires-at proposal)) err-proposal-not-active)
+      (asserts! (> block-height (get expires-at proposal)) err-proposal-not-active)
       
       ;; Mark as executed
       (map-set proposals proposal-id (merge proposal { executed: true, is-active: false }))
@@ -345,7 +345,7 @@
       description: description,
       expense-type: expense-type,
       paid-by: tx-sender,
-      created-at: stacks-block-height,
+      created-at: block-height,
       approved: false
     })
     
@@ -395,7 +395,7 @@
     ;; Update dividend record
     (map-set dividend-records tx-sender {
       total-earned: (+ (get total-earned current-record) member-dividend),
-      last-claim: stacks-block-height,
+      last-claim: block-height,
       pending-amount: u0
     })
     

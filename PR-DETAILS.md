@@ -24,9 +24,19 @@ This pull request implements a complete tokenized housing cooperatives platform 
   - Dividend distribution to token holders
   - Treasury management for cooperative funds
 
+### 3. Maintenance Tracker Contract (`maintenance-tracker.clar`) ⭐ NEW
+- **Purpose**: Independent maintenance request tracking and contractor management system
+- **Key Features**:
+  - Comprehensive maintenance request lifecycle management
+  - Contractor registration and verification system
+  - Emergency escalation capabilities
+  - Property maintenance statistics and completion rates
+  - Scheduling system with duration tracking
+  - Cost tracking with estimated vs actual comparisons
+
 ## Technical Implementation
 
-- **Lines of Code**: 249 lines (token-manager) + 406 lines (housing-cooperative) = 655+ total lines
+- **Lines of Code**: 249 lines (token-manager) + 406 lines (housing-cooperative) + 393 lines (maintenance-tracker) = 1048+ total lines
 - **Language**: Clarity smart contract language
 - **Development Environment**: Clarinet
 - **Testing**: Comprehensive test suite with passing tests
@@ -49,6 +59,16 @@ This pull request implements a complete tokenized housing cooperatives platform 
 - `record-rental-income`: Track property income
 - `record-expense`: Log property expenses
 - `claim-dividend`: Distribute profits to members
+
+### Maintenance Tracker
+- `submit-maintenance-request`: Submit new maintenance requests with priority levels
+- `update-request-status`: Track maintenance progress through lifecycle stages
+- `assign-contractor`: Assign verified contractors to maintenance requests
+- `complete-maintenance`: Mark requests complete with actual cost tracking
+- `register-contractor`: Register new contractors with specialties and contact info
+- `verify-contractor`: Owner verification of contractor credentials
+- `create-maintenance-schedule`: Schedule maintenance with duration and notes
+- `escalate-to-emergency`: Escalate requests to emergency status
 
 ## Benefits
 
