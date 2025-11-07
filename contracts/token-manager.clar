@@ -25,22 +25,33 @@
 (define-data-var cooperative-address principal contract-owner)
 
 ;; Data maps
-(define-map members principal 
+(define-map members
+  principal
   {
     joined-at: uint,
     total-tokens: uint,
     voting-power: uint,
-    is-active: bool
+    is-active: bool,
   }
 )
 
-(define-map token-balances principal uint)
-(define-map allowances { owner: principal, spender: principal } uint)
-(define-map member-history principal 
+(define-map token-balances
+  principal
+  uint
+)
+(define-map allowances
+  {
+    owner: principal,
+    spender: principal,
+  }
+  uint
+)
+(define-map member-history
+  principal
   {
     total-purchased: uint,
     total-sold: uint,
-    last-transaction: uint
+    last-transaction: uint,
   }
 )
 
@@ -83,8 +94,9 @@
 (define-read-only (get-voting-power (member principal))
   (match (map-get? members member)
     member-data (if (get is-active member-data)
-                   (get voting-power member-data)
-                   u0)
+      (get voting-power member-data)
+      u0
+    )
     u0
   )
 )
@@ -97,44 +109,57 @@
 )
 
 ;; Private functions
-(define-private (update-member-data (member principal) (token-change int) (is-purchase bool))
-  (let (
-    (current-member (default-to 
-      { joined-at: block-height, total-tokens: u0, voting-power: u0, is-active: true }
-      (map-get? members member)
-    ))
-    (new-token-amount (if (>= token-change 0)
-                       (+ (get total-tokens current-member) (to-uint token-change))
-                       (if (>= (get total-tokens current-member) (to-uint (- 0 token-change)))
-                         (- (get total-tokens current-member) (to-uint (- 0 token-change)))
-                         u0
-                       )
-                     ))
-    (new-voting-power (calculate-voting-power new-token-amount))
-    (current-history (default-to 
-      { total-purchased: u0, total-sold: u0, last-transaction: block-height }
-      (map-get? member-history member)
-    ))
+(define-private (update-member-data
+    (member principal)
+    (token-change int)
+    (is-purchase bool)
   )
+  (let (
+      (current-member (default-to {
+        joined-at: block-height,
+        total-tokens: u0,
+        voting-power: u0,
+        is-active: true,
+      }
+        (map-get? members member)
+      ))
+      (new-token-amount (if (>= token-change 0)
+        (+ (get total-tokens current-member) (to-uint token-change))
+        (if (>= (get total-tokens current-member) (to-uint (- 0 token-change)))
+          (- (get total-tokens current-member) (to-uint (- 0 token-change)))
+          u0
+        )
+      ))
+      (new-voting-power (calculate-voting-power new-token-amount))
+      (current-history (default-to {
+        total-purchased: u0,
+        total-sold: u0,
+        last-transaction: block-height,
+      }
+        (map-get? member-history member)
+      ))
+    )
     ;; Update member data
     (map-set members member {
       joined-at: (get joined-at current-member),
       total-tokens: new-token-amount,
       voting-power: new-voting-power,
-      is-active: (> new-token-amount u0)
+      is-active: (> new-token-amount u0),
     })
-    
+
     ;; Update member history
     (map-set member-history member {
-      total-purchased: (if is-purchase 
-                        (+ (get total-purchased current-history) (to-uint token-change))
-                        (get total-purchased current-history)),
+      total-purchased: (if is-purchase
+        (+ (get total-purchased current-history) (to-uint token-change))
+        (get total-purchased current-history)
+      ),
       total-sold: (if (not is-purchase)
-                   (+ (get total-sold current-history) (to-uint (- 0 token-change)))
-                   (get total-sold current-history)),
-      last-transaction: block-height
+        (+ (get total-sold current-history) (to-uint (- 0 token-change)))
+        (get total-sold current-history)
+      ),
+      last-transaction: block-height,
     })
-    
+
     (ok new-token-amount)
   )
 )
@@ -148,63 +173,89 @@
   )
 )
 
-(define-public (mint-tokens (recipient principal) (amount uint))
+(define-public (mint-tokens
+    (recipient principal)
+    (amount uint)
+  )
   (begin
-    (asserts! (or (is-eq tx-sender contract-owner) 
-                  (is-eq tx-sender (var-get cooperative-address))) err-unauthorized)
+    (asserts!
+      (or
+        (is-eq tx-sender contract-owner)
+        (is-eq tx-sender (var-get cooperative-address))
+      )
+      err-unauthorized
+    )
     (asserts! (> amount u0) err-invalid-amount)
-    
+
     ;; Mint tokens
     (try! (ft-mint? cooperative-membership-token amount recipient))
-    
+
     ;; Update total supply
     (var-set total-supply (+ (var-get total-supply) amount))
-    
+
     ;; Update member data
     (unwrap! (update-member-data recipient (to-int amount) true) err-unauthorized)
-    
+
     (ok amount)
   )
 )
 
 (define-public (burn-tokens (amount uint))
-  (let (
-    (current-balance (ft-get-balance cooperative-membership-token tx-sender))
-  )
+  (let ((current-balance (ft-get-balance cooperative-membership-token tx-sender)))
     (asserts! (>= current-balance amount) err-insufficient-balance)
     (asserts! (> amount u0) err-invalid-amount)
-    
+
     ;; Burn tokens
     (try! (ft-burn? cooperative-membership-token amount tx-sender))
-    
+
     ;; Update total supply
     (var-set total-supply (- (var-get total-supply) amount))
-    
+
     ;; Update member data
-    (unwrap! (update-member-data tx-sender (- 0 (to-int amount)) false) err-unauthorized)
-    
+    (unwrap! (update-member-data tx-sender (- 0 (to-int amount)) false)
+      err-unauthorized
+    )
+
     (ok amount)
   )
 )
 
-(define-public (transfer (amount uint) (sender principal) (recipient principal) (memo (optional (buff 34))))
+(define-public (transfer
+    (amount uint)
+    (sender principal)
+    (recipient principal)
+    (memo (optional (buff 34)))
+  )
   (begin
-    (asserts! (or (is-eq tx-sender sender) 
-                  (is-eq tx-sender contract-owner)
-                  (is-eq tx-sender (var-get cooperative-address))) err-unauthorized)
+    (asserts!
+      (or
+        (is-eq tx-sender sender)
+        (is-eq tx-sender contract-owner)
+        (is-eq tx-sender (var-get cooperative-address))
+      )
+      err-unauthorized
+    )
     (asserts! (> amount u0) err-invalid-amount)
     (asserts! (not (is-eq sender recipient)) err-invalid-recipient)
-    
+
     ;; Transfer tokens
     (try! (ft-transfer? cooperative-membership-token amount sender recipient))
-    
+
     ;; Update sender member data
-    (unwrap! (update-member-data sender (- 0 (to-int amount)) false) err-unauthorized)
-    
+    (unwrap! (update-member-data sender (- 0 (to-int amount)) false)
+      err-unauthorized
+    )
+
     ;; Update recipient member data
     (unwrap! (update-member-data recipient (to-int amount) true) err-unauthorized)
-    
-    (print { action: "transfer", amount: amount, sender: sender, recipient: recipient, memo: memo })
+
+    (print {
+      action: "transfer",
+      amount: amount,
+      sender: sender,
+      recipient: recipient,
+      memo: memo,
+    })
     (ok true)
   )
 )
@@ -213,21 +264,23 @@
   (begin
     (asserts! (> initial-tokens u0) err-invalid-amount)
     (asserts! (not (is-member tx-sender)) err-member-exists)
-    
+
     ;; This would typically require payment, but for demo we'll just mint
     (try! (mint-tokens tx-sender initial-tokens))
-    
-    (print { action: "join-cooperative", member: tx-sender, initial-tokens: initial-tokens })
+
+    (print {
+      action: "join-cooperative",
+      member: tx-sender,
+      initial-tokens: initial-tokens,
+    })
     (ok true)
   )
 )
 
 (define-public (leave-cooperative)
-  (let (
-    (current-balance (ft-get-balance cooperative-membership-token tx-sender))
-  )
+  (let ((current-balance (ft-get-balance cooperative-membership-token tx-sender)))
     (asserts! (is-member tx-sender) err-member-not-found)
-    
+
     ;; Burn all tokens
     (if (> current-balance u0)
       (begin
@@ -236,18 +289,20 @@
       )
       u0
     )
-    
+
     ;; Deactivate member
     (map-set members tx-sender {
       joined-at: (default-to block-height (get joined-at (map-get? members tx-sender))),
       total-tokens: u0,
       voting-power: u0,
-      is-active: false
+      is-active: false,
     })
-    
-    (print { action: "leave-cooperative", member: tx-sender, tokens-burned: current-balance })
+
+    (print {
+      action: "leave-cooperative",
+      member: tx-sender,
+      tokens-burned: current-balance,
+    })
     (ok true)
   )
 )
-
-
